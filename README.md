@@ -57,14 +57,16 @@ Compose sets `restart: unless-stopped`. Docker restarts the container if its mai
 
 Uvicorn writes its standard access and error logs to the container output, which `docker compose logs` reads.
 
-To demonstrate process-crash recovery after startup, terminate the service process:
+To demonstrate recovery after the service has been running for at least 10 seconds, signal its main process from inside the container so Uvicorn exits:
 
 ```powershell
-docker compose kill --signal SIGKILL service
+docker compose exec service python -c "import os, signal; os.kill(1, signal.SIGTERM)"
+Start-Sleep -Seconds 6
 docker compose ps
+Invoke-RestMethod http://localhost:8000/health
 ```
 
-Wait for the service to return to `Up`/`healthy`, then call `/health` again. Docker performs the restart asynchronously; this demonstrates recovery from process exit, not recovery from every unhealthy condition.
+Docker performs the restart asynchronously; wait for `service` to return to `Up`/`healthy` and `/health` to return `ok`. A direct `docker compose kill` or `stop` is an intentional stop and suppresses the restart policy, so it is not a valid way to demonstrate automatic process-exit recovery. This demonstrates recovery from process exit, not recovery from every unhealthy condition.
 
 ## Shutdown
 
