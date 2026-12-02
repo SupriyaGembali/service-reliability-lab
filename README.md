@@ -47,6 +47,16 @@ python -m pytest
 
 The test dependencies are separate from the runtime image.
 
+## Local verification
+
+Verified on Windows with Docker Desktop:
+
+- Pytest: **2 passed**.
+- Docker Compose configuration: valid (`docker compose config -q`).
+- `GET /` and `GET /health`: HTTP 200.
+- Container: `healthy`, running as UID `10001`, with a read-only root filesystem.
+- Process-exit recovery: verified by signaling Uvicorn with `SIGTERM`; Docker restarted the process, health returned to `healthy`, and `/health` returned `ok`.
+
 ## Logs and recovery
 
 ```powershell
@@ -60,6 +70,7 @@ Uvicorn writes its standard access and error logs to the container output, which
 To demonstrate recovery after the service has been running for at least 10 seconds, signal its main process from inside the container so Uvicorn exits:
 
 ```powershell
+Start-Sleep -Seconds 12
 docker compose exec service python -c "import os, signal; os.kill(1, signal.SIGTERM)"
 Start-Sleep -Seconds 6
 docker compose ps
